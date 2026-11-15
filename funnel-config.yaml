@@ -1,0 +1,25 @@
+# Run tasks inside this same container, store state in a local BoltDB file
+Compute: local
+Database: boltdb
+
+Server:
+  HostName: localhost
+  HTTPPort: "8000"
+  RPCPort: "9090"
+
+Worker:
+  # Absolute path; must match the host path you mount with -v
+  WorkDir: /opt/funnel/funnel-work-dir
+  Container:
+    DriverCommand: docker
+
+BoltDB:
+  Path: /opt/funnel/funnel-work-dir/funnel.db
+
+GoogleStorage:
+  Disabled: false
+  # Mounted at runtime with: -v /path/to/gcp-key.json:/opt/funnel/secrets/gcp-key.json:ro
+  CredentialsFile: /opt/funnel/secrets/gcp-key.json
+
+Logger:
+  Level: info

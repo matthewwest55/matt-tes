@@ -18,8 +18,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY --from=fetcher /workspace/funnel /usr/local/bin/funnel
 RUN chmod +x /usr/local/bin/funnel
 
+RUN mkdir -p /opt/funnel/secrets /opt/funnel/funnel-work-dir
+WORKDIR /opt/funnel
+
+COPY funnel-config.yaml /opt/funnel/funnel-config.yaml
+
 EXPOSE 8000
 EXPOSE 9090
 
 # Run out-of-the-box defaults (defaults to the local backend)
-ENTRYPOINT ["funnel", "server", "run"]
+ENTRYPOINT ["funnel", "server", "run", "--config", "/opt/funnel/funnel-config.yaml"]
