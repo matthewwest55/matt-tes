@@ -1,24 +1,36 @@
-# Run tasks inside this same container, store state in a local BoltDB file
-Compute: local
+# Server hands each task to Kubernetes as a Job; executors run as their own pods
+Compute: kubernetes
 Database: boltdb
 
 Server:
-  HostName: localhost
+  # Was "localhost". Worker pods connect back to the server over RPC,
+  # so this must be the in-cluster Service DNS name.
+  HostName: funnel.funnel.svc.cluster.local
   HTTPPort: "8000"
   RPCPort: "9090"
 
+Kubernetes:
+  Executor: kubernetes        # native pods, no docker/DinD
+  Namespace: funnel           # where the server runs
+  JobsNamespace: funnel-jobs  # where worker + executor Jobs run
+  ServiceAccount: funnel-sa   # needs RBAC to create Jobs, PVCs, ConfigMaps
+  # WorkerTemplate / ExecutorTemplate / PVTemplate / PVCTemplate:
+  # omit to use the built-in defaults, or override (the Helm chart sets these)
+
 Worker:
-  # Absolute path; must match the host path you mount with -v
+  # Now a path inside the worker/executor pods, backed by the per-task PVC.
+  # No longer needs to match a host path.
   WorkDir: /opt/funnel/funnel-work-dir
-  Container:
-    DriverCommand: docker
+  # Container.DriverCommand removed: unused with the native executor
 
 BoltDB:
-  Path: /opt/funnel/funnel-work-dir/funnel.db
+  # Moved off the task work dir onto the server's own PVC
+  Path: /opt/funnel/db/funnel.db
 
 GoogleStorage:
   Disabled: false
-  # Mounted at runtime with: -v /path/to/gcp-key.json:/opt/funnel/secrets/gcp-key.json:ro
+  # Worker pods do the transfers, so this file must exist in *worker* pods
+  # (mount a Secret via the worker template), not just the server.
   CredentialsFile: /opt/funnel/secrets/gcp-key.json
 
 Logger:
